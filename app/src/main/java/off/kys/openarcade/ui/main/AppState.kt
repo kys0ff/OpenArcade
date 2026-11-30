@@ -10,9 +10,8 @@ data class GameCoreData(
     val immersiveMode: Boolean,
     val keepScreenOn: Boolean,
     val screenOrientation: ScreenOrientation,
-    val forcedOrientation: Int? = null,
     val reduceAnimations: Boolean,
-    val launchAnimation: Boolean
+    val consoleMode: Boolean,
 )
 
 sealed interface AppState {

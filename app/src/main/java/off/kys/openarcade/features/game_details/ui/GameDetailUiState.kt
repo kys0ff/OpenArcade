@@ -11,7 +11,5 @@ data class GameDetailUiState(
     val newCategoryDraft: String = "",
     val showScrollbar: Boolean = true,
     val hapticFeedback: Boolean = true,
-    val reduceAnimations: Boolean = false,
-    val launchAnimation: Boolean = true,
-    val isLaunching: Boolean = false
+    val reduceAnimations: Boolean = false
 )

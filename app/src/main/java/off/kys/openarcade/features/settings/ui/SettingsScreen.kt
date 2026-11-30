@@ -67,8 +67,8 @@ import off.kys.openarcade.core.domain.model.LauncherSection
 import off.kys.openarcade.core.ui.components.ArcadeToggle
 import off.kys.openarcade.core.ui.components.ScrollbarWidth
 import off.kys.openarcade.core.ui.components.SectionHeader
-import off.kys.openarcade.features.licenses.ui.LicensesScreen
 import off.kys.openarcade.core.ui.theme.OpenArcadeTheme
+import off.kys.openarcade.features.licenses.ui.LicensesScreen
 import org.koin.androidx.compose.koinViewModel
 
 private val SettingItemHeight = 64.dp
@@ -201,6 +201,22 @@ class SettingsScreen : Screen {
                                 onCheckedChange = {
                                     viewModel.onEvent(
                                         SettingsUiEvent.ToggleShowScrollbar(
+                                            it
+                                        )
+                                    )
+                                }
+                            )
+                            SettingsGroupDivider()
+                            ToggleSettingItem(
+                                icon = painterResource(R.drawable.round_dashboard_24),
+                                title = "Console Mode",
+                                subtitle = "Optimized landscape UI for controllers",
+                                checked = state.consoleMode,
+                                hapticFeedbackEnabled = state.hapticFeedback,
+                                reduceAnimations = state.reduceAnimations,
+                                onCheckedChange = {
+                                    viewModel.onEvent(
+                                        SettingsUiEvent.ToggleConsoleMode(
                                             it
                                         )
                                     )
@@ -343,22 +359,6 @@ class SettingsScreen : Screen {
                                 onCheckedChange = {
                                     viewModel.onEvent(
                                         SettingsUiEvent.ToggleHapticFeedback(
-                                            it
-                                        )
-                                    )
-                                }
-                            )
-                            SettingsGroupDivider()
-                            ToggleSettingItem(
-                                icon = painterResource(R.drawable.round_explore_24),
-                                title = "Launch Animation",
-                                subtitle = "Animate app icon when launching a game",
-                                checked = state.launchAnimation,
-                                hapticFeedbackEnabled = state.hapticFeedback,
-                                reduceAnimations = state.reduceAnimations,
-                                onCheckedChange = {
-                                    viewModel.onEvent(
-                                        SettingsUiEvent.ToggleLaunchAnimation(
                                             it
                                         )
                                     )
@@ -1090,6 +1090,14 @@ private fun SettingsScreenPreview() {
                             subtitle = "Arcade-styled gradient scrollbar",
                             checked = state.showScrollbar,
                             onCheckedChange = { state = state.copy(showScrollbar = it) }
+                        )
+                        SettingsGroupDivider()
+                        ToggleSettingItem(
+                            icon = painterResource(R.drawable.round_dashboard_24),
+                            title = "Console Mode",
+                            subtitle = "Optimized landscape UI for controllers",
+                            checked = state.consoleMode,
+                            onCheckedChange = { state = state.copy(consoleMode = it) }
                         )
                     }
                 }

@@ -62,11 +62,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                LaunchedEffect(data.screenOrientation, data.forcedOrientation) {
-                    if (data.forcedOrientation != null) {
-                        requestedOrientation = data.forcedOrientation
+                LaunchedEffect(data.screenOrientation, data.consoleMode) {
+                    requestedOrientation = if (data.consoleMode) {
+                        ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
                     } else {
-                        requestedOrientation = when (data.screenOrientation) {
+                        when (data.screenOrientation) {
                             ScreenOrientation.Auto -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                             ScreenOrientation.Portrait -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                             ScreenOrientation.Landscape -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE

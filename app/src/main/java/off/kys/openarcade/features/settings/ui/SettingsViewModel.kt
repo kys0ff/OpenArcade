@@ -24,13 +24,13 @@ class SettingsViewModel(
             FiveTuple(immersive, keepScreen, scrollbar, reduceAnim, haptic)
         },
         combine(
-            prefs.launchAnimation,
             prefs.screenOrientation,
             prefs.gridColumns,
             prefs.visibleSections,
-            prefs.skipGameDetails
-        ) { launchAnim, orientation, columns, sections, skipDetails ->
-            FiveTupleTwo(launchAnim, orientation, columns, sections, skipDetails)
+            prefs.skipGameDetails,
+            prefs.consoleMode
+        ) { orientation, columns, sections, skipDetails, console ->
+            FourTuple(orientation, columns, sections, skipDetails, console)
         }
     ) { firstGroup, secondGroup ->
         SettingsUiState(
@@ -39,8 +39,8 @@ class SettingsViewModel(
             showScrollbar = firstGroup.scrollbar,
             reduceAnimations = firstGroup.reduceAnim,
             hapticFeedback = firstGroup.haptic,
-            launchAnimation = secondGroup.launchAnim,
             skipGameDetails = secondGroup.skipDetails,
+            consoleMode = secondGroup.console,
             screenOrientation = secondGroup.orientation,
             gridColumns = secondGroup.columns,
             showFavoritesSection = secondGroup.sections.contains(LauncherSection.FAVORITES),
@@ -60,8 +60,8 @@ class SettingsViewModel(
         is SettingsUiEvent.ToggleShowScrollbar -> prefs.setShowScrollbar(event.enabled)
         is SettingsUiEvent.ToggleReduceAnimations -> prefs.setReduceAnimations(event.enabled)
         is SettingsUiEvent.ToggleHapticFeedback -> prefs.setHapticFeedback(event.enabled)
-        is SettingsUiEvent.ToggleLaunchAnimation -> prefs.setLaunchAnimation(event.enabled)
         is SettingsUiEvent.ToggleSkipGameDetails -> prefs.setSkipGameDetails(event.enabled)
+        is SettingsUiEvent.ToggleConsoleMode -> prefs.setConsoleMode(event.enabled)
         is SettingsUiEvent.SetScreenOrientation -> prefs.setScreenOrientation(event.orientation)
         is SettingsUiEvent.SetGridColumns -> prefs.setGridColumns(event.columns)
         is SettingsUiEvent.ToggleSection -> prefs.setSectionVisible(event.section, event.visible)
@@ -76,11 +76,11 @@ class SettingsViewModel(
         val haptic: Boolean
     )
 
-    private data class FiveTupleTwo(
-        val launchAnim: Boolean,
+    private data class FourTuple(
         val orientation: ScreenOrientation,
         val columns: GridColumns,
         val sections: Set<LauncherSection>,
-        val skipDetails: Boolean
+        val skipDetails: Boolean,
+        val console: Boolean
     )
 }

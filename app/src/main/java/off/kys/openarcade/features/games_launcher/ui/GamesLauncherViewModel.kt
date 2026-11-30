@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,9 +32,7 @@ import off.kys.openarcade.features.games_launcher.domain.UpdateGameIconUseCase
 import off.kys.openarcade.features.settings.ui.GridColumns
 import off.kys.openarcade.ui.main.AppState
 import off.kys.openarcade.ui.main.AppViewModel
-import kotlin.time.Duration.Companion.milliseconds
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class GamesLauncherViewModel(
     private val refreshGamesUseCase: RefreshGamesUseCase,
     private val refreshAllGameStatsUseCase: RefreshAllGameStatsUseCase,
@@ -48,12 +44,11 @@ class GamesLauncherViewModel(
     private val updateGameCategoryUseCase: UpdateGameCategoryUseCase,
     private val launchGameUseCase: LaunchGameUseCase,
     private val prefs: ArcadePreferences,
-    private val appViewModel: AppViewModel
+    appViewModel: AppViewModel
 ) : ViewModel() {
 
     private val selectedFilter = MutableStateFlow<GameFilter>(GameFilter.All)
     private val _tagState = MutableStateFlow(TagDialogState())
-    private val _launchingGame = MutableStateFlow<GameEntry?>(null)
 
     private val settingsParamsFlow = combine(
         combine(
@@ -64,8 +59,8 @@ class GamesLauncherViewModel(
         combine(
             prefs.skipGameDetails,
             prefs.reduceAnimations,
-            prefs.launchAnimation
-        ) { skipDetails, reduceAnim, launchAnim -> Triple(skipDetails, reduceAnim, launchAnim) }
+            prefs.consoleMode
+        ) { skip, reduce, console -> Triple(skip, reduce, console) }
     ) { p1, p2 ->
         SettingsParams(
             grid = p1.first,
@@ -73,7 +68,7 @@ class GamesLauncherViewModel(
             haptic = p1.third,
             skipDetails = p2.first,
             reduceAnim = p2.second,
-            launchAnim = p2.third
+            console = p2.third
         )
     }
 
@@ -88,10 +83,9 @@ class GamesLauncherViewModel(
     val uiState: StateFlow<GamesLauncherUiState?> = combine(
         appViewModel.appState.filterIsInstance<AppState.Ready>(),
         _tagState,
-        _launchingGame,
         filterParamsFlow,
         settingsParamsFlow
-    ) { ready, tags, launchingGame, filterParams, extra ->
+    ) { ready, tags, filterParams, extra ->
 
         val data = ready.data
         val filter = filterParams.filter
@@ -103,7 +97,7 @@ class GamesLauncherViewModel(
         val haptic = extra.haptic
         val skipDetails = extra.skipDetails
         val reduceAnim = extra.reduceAnim
-        val launchAnim = extra.launchAnim
+        val console = extra.console
 
         val allGames = data.games
         val status = data.systemStatus
@@ -164,9 +158,8 @@ class GamesLauncherViewModel(
             showScrollbar = scroll,
             hapticFeedback = haptic,
             reduceAnimations = reduceAnim,
-            launchAnimation = launchAnim,
             skipGameDetails = skipDetails,
-            launchingGame = launchingGame,
+            consoleMode = console,
             batteryLevel = status.batteryLevel,
             storageUsage = status.storageUsagePercentage,
             hasUsageStatsPermission = status.hasUsageStatsPermission,
@@ -292,22 +285,7 @@ class GamesLauncherViewModel(
 
     private fun launchGame(packageName: String) {
         viewModelScope.launch {
-            if (prefs.launchAnimation.value) {
-                val game = uiState.value?.filteredGames?.find { it.packageName == packageName }
-                    ?: uiState.value?.favoriteGames?.find { it.packageName == packageName }
-                    ?: uiState.value?.recentGames?.find { it.packageName == packageName }
-                val gameOrientation = launchGameUseCase.getGameOrientation(packageName)
-                appViewModel.setForcedOrientation(gameOrientation)
-                delay(150.milliseconds)
-                _launchingGame.value = game
-                delay(3150.milliseconds)
-                launchGameUseCase(packageName)
-                delay(1000.milliseconds)
-                _launchingGame.value = null
-                appViewModel.setForcedOrientation(null)
-            } else {
-                launchGameUseCase(packageName)
-            }
+            launchGameUseCase(packageName)
         }
     }
 
@@ -333,7 +311,7 @@ class GamesLauncherViewModel(
         val haptic: Boolean,
         val skipDetails: Boolean,
         val reduceAnim: Boolean,
-        val launchAnim: Boolean
+        val console: Boolean
     )
 
     private data class FilterParams(

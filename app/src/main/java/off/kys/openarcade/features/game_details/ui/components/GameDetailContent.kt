@@ -38,7 +38,6 @@ import off.kys.openarcade.core.domain.model.GameEntry
 import off.kys.openarcade.core.domain.repository.MediaRepository
 import off.kys.openarcade.core.ui.components.ArcadeScrollStateScrollbar
 import off.kys.openarcade.core.ui.components.GameTagDialog
-import off.kys.openarcade.core.ui.components.LaunchOverlay
 import off.kys.openarcade.features.game_details.ui.GameDetailUiEvent
 import off.kys.openarcade.features.game_details.ui.GameDetailUiState
 import org.koin.compose.koinInject
@@ -189,12 +188,6 @@ fun GameDetailContent(
                         .padding(end = 16.dp)
                 )
             }
-
-            LaunchOverlay(
-                game = currentGame,
-                isVisible = uiState.isLaunching,
-                reduceAnimations = uiState.reduceAnimations
-            )
         }
     }
 }

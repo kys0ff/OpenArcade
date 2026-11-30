@@ -26,7 +26,6 @@ class AppViewModel(
 ) : ViewModel() {
 
     private val _isRefreshing = MutableStateFlow(true)
-    private val _forcedOrientation = MutableStateFlow<Int?>(null)
 
     val appState: StateFlow<AppState> = combine(
         getGamesUseCase(),
@@ -34,10 +33,9 @@ class AppViewModel(
         prefs.immersiveMode,
         prefs.keepScreenOn,
         prefs.reduceAnimations,
-        prefs.launchAnimation,
         prefs.screenOrientation,
-        _isRefreshing,
-        _forcedOrientation
+        prefs.consoleMode,
+        _isRefreshing
     ) { params: Array<Any?> ->
         @Suppress("UNCHECKED_CAST")
         val games = params[0] as List<off.kys.openarcade.core.domain.model.GameEntry>
@@ -45,10 +43,9 @@ class AppViewModel(
         val immersive = params[2] as Boolean
         val keepOn = params[3] as Boolean
         val reduceAnim = params[4] as Boolean
-        val launchAnim = params[5] as Boolean
-        val orientation = params[6] as off.kys.openarcade.features.settings.ui.ScreenOrientation
+        val orientation = params[5] as off.kys.openarcade.features.settings.ui.ScreenOrientation
+        val console = params[6] as Boolean
         val refreshing = params[7] as Boolean
-        val forcedOrientation = params[8] as Int?
 
         AppStateData(
             data = GameCoreData(
@@ -57,9 +54,8 @@ class AppViewModel(
                 immersiveMode = immersive,
                 keepScreenOn = keepOn,
                 reduceAnimations = reduceAnim,
-                launchAnimation = launchAnim,
                 screenOrientation = orientation,
-                forcedOrientation = forcedOrientation
+                consoleMode = console,
             ),
             isRefreshing = refreshing,
             hasGames = games.isNotEmpty()
@@ -98,22 +94,10 @@ class AppViewModel(
         }
     }
 
-    fun setForcedOrientation(orientation: Int?) {
-        _forcedOrientation.value = orientation
-    }
-
     private data class AppStateData(
         val data: GameCoreData,
         val isRefreshing: Boolean,
         val hasGames: Boolean
     )
 
-    private data class Sextuple<A, B, C, D, E, F>(
-        val first: A,
-        val second: B,
-        val third: C,
-        val fourth: D,
-        val fifth: E,
-        val sixth: F
-    )
 }

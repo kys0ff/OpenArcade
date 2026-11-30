@@ -36,9 +36,6 @@ class ArcadePreferences(context: Context) {
     private val _hapticFeedback = MutableStateFlow(prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true))
     val hapticFeedback = _hapticFeedback.asStateFlow()
 
-    private val _launchAnimation = MutableStateFlow(prefs.getBoolean(KEY_LAUNCH_ANIMATION, true))
-    val launchAnimation = _launchAnimation.asStateFlow()
-
     private val _skipGameDetails = MutableStateFlow(prefs.getBoolean(KEY_SKIP_GAME_DETAILS, false))
     val skipGameDetails = _skipGameDetails.asStateFlow()
 
@@ -47,6 +44,9 @@ class ArcadePreferences(context: Context) {
 
     private val _gridColumns = MutableStateFlow(loadGridColumns())
     val gridColumns = _gridColumns.asStateFlow()
+
+    private val _consoleMode = MutableStateFlow(prefs.getBoolean(KEY_CONSOLE_MODE, false))
+    val consoleMode = _consoleMode.asStateFlow()
 
 
     fun setSortOption(option: GameSortOption) {
@@ -86,11 +86,6 @@ class ArcadePreferences(context: Context) {
         _hapticFeedback.value = enabled
     }
 
-    fun setLaunchAnimation(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_LAUNCH_ANIMATION, enabled) }
-        _launchAnimation.value = enabled
-    }
-
     fun setSkipGameDetails(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_SKIP_GAME_DETAILS, enabled) }
         _skipGameDetails.value = enabled
@@ -106,6 +101,11 @@ class ArcadePreferences(context: Context) {
         _gridColumns.value = columns
     }
 
+    fun setConsoleMode(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_CONSOLE_MODE, enabled) }
+        _consoleMode.value = enabled
+    }
+
     fun resetAll() {
         prefs.edit { clear() }
         _immersiveMode.value = false
@@ -113,8 +113,8 @@ class ArcadePreferences(context: Context) {
         _showScrollbar.value = true
         _reduceAnimations.value = false
         _hapticFeedback.value = true
-        _launchAnimation.value = true
         _skipGameDetails.value = false
+        _consoleMode.value = false
         _screenOrientation.value = ScreenOrientation.Auto
         _gridColumns.value = GridColumns.Three
         _visibleSections.value = LauncherSection.entries.toSet()
@@ -165,9 +165,9 @@ class ArcadePreferences(context: Context) {
         private const val KEY_SHOW_SCROLLBAR = "show_scrollbar"
         private const val KEY_REDUCE_ANIMATIONS = "reduce_animations"
         private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback"
-        private const val KEY_LAUNCH_ANIMATION = "launch_animation"
         private const val KEY_SKIP_GAME_DETAILS = "skip_game_details"
         private const val KEY_SCREEN_ORIENTATION = "screen_orientation"
         private const val KEY_GRID_COLUMNS = "grid_columns"
+        private const val KEY_CONSOLE_MODE = "console_mode"
     }
 }

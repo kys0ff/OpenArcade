@@ -12,6 +12,6 @@ data class SettingsUiState(
     val screenOrientation: ScreenOrientation = ScreenOrientation.Auto,
     val gridColumns: GridColumns = GridColumns.Three,
     val hapticFeedback: Boolean = true,
-    val launchAnimation: Boolean = true,
     val skipGameDetails: Boolean = false,
+    val consoleMode: Boolean = false,
 )

@@ -40,10 +40,10 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import off.kys.openarcade.core.domain.model.LauncherSection
 import off.kys.openarcade.core.ui.components.ArcadeGridScrollbar
 import off.kys.openarcade.core.ui.components.GameTagDialog
-import off.kys.openarcade.core.ui.components.LaunchOverlay
 import off.kys.openarcade.features.app_picker.ui.AppPickerScreen
 import off.kys.openarcade.features.game_details.ui.GameDetailScreen
 import off.kys.openarcade.features.games_launcher.ui.components.AnalyticsSection
+import off.kys.openarcade.features.games_launcher.ui.components.ConsoleModeLauncher
 import off.kys.openarcade.features.games_launcher.ui.components.EmptyGamesState
 import off.kys.openarcade.features.games_launcher.ui.components.FavoritesSection
 import off.kys.openarcade.features.games_launcher.ui.components.FilterChipsRow
@@ -103,196 +103,233 @@ class GamesLauncherScreen : Screen {
         }
 
         Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
-            Box(modifier = Modifier.fillMaxSize()) {
-                LazyVerticalGrid(
-                    state = gridState,
-                    columns = GridCells.Fixed(state.gridColumns.count),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        top = 0.dp,
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 16.dp
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item(key = "hero_section", span = { GridItemSpan(maxLineSpan) }) {
-                        Box(Modifier.animateItem(
-                            fadeInSpec = if (state.reduceAnimations) snap() else tween(300),
-                            fadeOutSpec = if (state.reduceAnimations) snap() else tween(300),
-                            placementSpec = if (state.reduceAnimations) snap() else spring()
-                        )) {
-                            AnimatedContent(
-                                targetState = state.filteredGames.isNotEmpty(),
-                                transitionSpec = {
-                                    if (state.reduceAnimations) {
-                                        fadeIn(snap()).togetherWith(fadeOut(snap()))
+            if (state.consoleMode) {
+                ConsoleModeLauncher(
+                    state = state,
+                    onGameClick = { pkg ->
+                        if (state.skipGameDetails) {
+                            viewModel.onEvent(GamesLauncherUiEvent.LaunchGameRequested(pkg))
+                        } else {
+                            viewModel.onEvent(GamesLauncherUiEvent.GameClicked(pkg))
+                            navigator.push(GameDetailScreen(pkg))
+                        }
+                    },
+                    onSettingsClick = { navigator.push(SettingsScreen()) }
+                )
+            } else {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyVerticalGrid(
+                        state = gridState,
+                        columns = GridCells.Fixed(state.gridColumns.count),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            top = 0.dp,
+                            start = 16.dp,
+                            end = 16.dp,
+                            bottom = innerPadding.calculateBottomPadding() + 16.dp
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        item(key = "hero_section", span = { GridItemSpan(maxLineSpan) }) {
+                            Box(
+                                Modifier.animateItem(
+                                    fadeInSpec = if (state.reduceAnimations) snap() else tween(300),
+                                    fadeOutSpec = if (state.reduceAnimations) snap() else tween(300),
+                                    placementSpec = if (state.reduceAnimations) snap() else spring()
+                                )
+                            ) {
+                                AnimatedContent(
+                                    targetState = state.filteredGames.isNotEmpty(),
+                                    transitionSpec = {
+                                        if (state.reduceAnimations) {
+                                            fadeIn(snap()).togetherWith(fadeOut(snap()))
+                                        } else {
+                                            fadeIn().togetherWith(fadeOut())
+                                        }
+                                    },
+                                    label = "hero_section_transition"
+                                ) { hasGames ->
+                                    if (hasGames) {
+                                        HeroBannerPager(
+                                            installedGames = state.filteredGames.filter { it.isInstalled },
+                                            onInspectGame = { pkg ->
+                                                if (state.skipGameDetails) {
+                                                    viewModel.onEvent(
+                                                        GamesLauncherUiEvent.LaunchGameRequested(
+                                                            pkg
+                                                        )
+                                                    )
+                                                } else {
+                                                    viewModel.onEvent(GamesLauncherUiEvent.GameClicked(pkg))
+                                                    navigator.push(GameDetailScreen(pkg))
+                                                }
+                                            },
+                                            reduceAnimations = state.reduceAnimations
+                                        )
                                     } else {
-                                        fadeIn().togetherWith(fadeOut())
+                                        EmptyGamesState()
                                     }
-                                },
-                                label = "hero_section_transition"
-                            ) { hasGames ->
-                                if (hasGames) {
-                                    HeroBannerPager(
-                                        installedGames = state.filteredGames.filter { it.isInstalled },
-                                        onInspectGame = { pkg ->
+                                }
+                            }
+                        }
+
+                        item(key = "filter_chips", span = { GridItemSpan(maxLineSpan) }) {
+                            Box(Modifier.animateItem()) {
+                                FilterChipsRow(
+                                    uiState = state,
+                                    onFilterSelected = { filter ->
+                                        viewModel.onEvent(GamesLauncherUiEvent.FilterSelected(filter))
+                                    },
+                                    onSettingsClick = { navigator.push(SettingsScreen()) },
+                                    onSectionsEdit = { showSectionEdit = true }
+                                )
+                            }
+                        }
+
+                        if (!state.hasUsageStatsPermission) {
+                            item(key = "usage_permission", span = { GridItemSpan(maxLineSpan) }) {
+                                Box(Modifier.animateItem()) {
+                                    UsagePermissionCard {
+                                        viewModel.onEvent(GamesLauncherUiEvent.GrantPermissionClicked)
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (LauncherSection.SYSTEM_STATUS in state.visibleSections) {
+                            item(
+                                key = LauncherSection.SYSTEM_STATUS,
+                                span = { GridItemSpan(maxLineSpan) }) {
+                                Box(Modifier.animateItem()) {
+                                    SystemStatusSection(
+                                        batteryLevel = state.batteryLevel,
+                                        storageUsage = state.storageUsage
+                                    )
+                                }
+                            }
+                        }
+
+                        if (LauncherSection.ANALYTICS in state.visibleSections) {
+                            item(
+                                key = LauncherSection.ANALYTICS,
+                                span = { GridItemSpan(maxLineSpan) }) {
+                                Box(Modifier.animateItem()) {
+                                    AnalyticsSection(state.filteredGames)
+                                }
+                            }
+                        }
+
+                        if (LauncherSection.FAVORITES in state.visibleSections && state.favoriteGames.isNotEmpty()) {
+                            item(
+                                key = LauncherSection.FAVORITES,
+                                span = { GridItemSpan(maxLineSpan) }) {
+                                Box(Modifier.animateItem()) {
+                                    FavoritesSection(
+                                        games = state.favoriteGames,
+                                        onGameClick = { pkg ->
                                             if (state.skipGameDetails) {
-                                                viewModel.onEvent(GamesLauncherUiEvent.LaunchGameRequested(pkg))
+                                                viewModel.onEvent(
+                                                    GamesLauncherUiEvent.LaunchGameRequested(
+                                                        pkg
+                                                    )
+                                                )
                                             } else {
                                                 viewModel.onEvent(GamesLauncherUiEvent.GameClicked(pkg))
                                                 navigator.push(GameDetailScreen(pkg))
                                             }
                                         },
+                                        hapticFeedbackEnabled = state.hapticFeedback,
                                         reduceAnimations = state.reduceAnimations
                                     )
-                                } else {
-                                    EmptyGamesState()
                                 }
                             }
                         }
-                    }
 
-                    item(key = "filter_chips", span = { GridItemSpan(maxLineSpan) }) {
-                        Box(Modifier.animateItem()) {
-                            FilterChipsRow(
-                                uiState = state,
-                                onFilterSelected = { filter ->
-                                    viewModel.onEvent(GamesLauncherUiEvent.FilterSelected(filter))
+                        if (LauncherSection.RECENT_ACTIVITY in state.visibleSections && state.recentGames.isNotEmpty()) {
+                            item(
+                                key = LauncherSection.RECENT_ACTIVITY,
+                                span = { GridItemSpan(maxLineSpan) }) {
+                                Box(Modifier.animateItem()) {
+                                    RecentActivitySection(
+                                        games = state.recentGames,
+                                        onGameClick = { pkg ->
+                                            if (state.skipGameDetails) {
+                                                viewModel.onEvent(
+                                                    GamesLauncherUiEvent.LaunchGameRequested(
+                                                        pkg
+                                                    )
+                                                )
+                                            } else {
+                                                viewModel.onEvent(GamesLauncherUiEvent.GameClicked(pkg))
+                                                navigator.push(GameDetailScreen(pkg))
+                                            }
+                                        },
+                                        hapticFeedbackEnabled = state.hapticFeedback,
+                                        reduceAnimations = state.reduceAnimations
+                                    )
+                                }
+                            }
+                        }
+
+                        if (state.filteredGames.isNotEmpty()) {
+                            item(key = "library_header", span = { GridItemSpan(maxLineSpan) }) {
+                                Box(Modifier.animateItem()) {
+                                    LibraryHeader(
+                                        gameCount = state.filteredGames.size,
+                                        selectedSort = state.selectedSort,
+                                        onSortSelected = { sort ->
+                                            viewModel.onEvent(GamesLauncherUiEvent.SortSelected(sort))
+                                        },
+                                        onAddGamesClick = {
+                                            navigator.push(AppPickerScreen())
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        items(state.filteredGames, key = { it.packageName }) { game ->
+                            GameGridCard(
+                                game = game,
+                                onClick = {
+                                    if (state.skipGameDetails) {
+                                        viewModel.onEvent(
+                                            GamesLauncherUiEvent.LaunchGameRequested(
+                                                game.packageName
+                                            )
+                                        )
+                                    } else {
+                                        viewModel.onEvent(GamesLauncherUiEvent.GameClicked(game.packageName))
+                                        navigator.push(GameDetailScreen(game.packageName))
+                                    }
                                 },
-                                onSettingsClick = { navigator.push(SettingsScreen()) },
-                                onSectionsEdit = { showSectionEdit = true }
+                                onEvent = { viewModel.onEvent(it) },
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = if (state.reduceAnimations) snap() else tween(300),
+                                    fadeOutSpec = if (state.reduceAnimations) snap() else tween(300),
+                                    placementSpec = if (state.reduceAnimations) snap() else spring()
+                                ),
+                                hapticFeedbackEnabled = state.hapticFeedback,
+                                reduceAnimations = state.reduceAnimations
                             )
                         }
                     }
 
-                    if (!state.hasUsageStatsPermission) {
-                        item(key = "usage_permission", span = { GridItemSpan(maxLineSpan) }) {
-                            Box(Modifier.animateItem()) {
-                                UsagePermissionCard {
-                                    viewModel.onEvent(GamesLauncherUiEvent.GrantPermissionClicked)
-                                    context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                                }
-                            }
-                        }
-                    }
-
-                    if (LauncherSection.SYSTEM_STATUS in state.visibleSections) {
-                        item(key = LauncherSection.SYSTEM_STATUS, span = { GridItemSpan(maxLineSpan) }) {
-                            Box(Modifier.animateItem()) {
-                                SystemStatusSection(
-                                    batteryLevel = state.batteryLevel,
-                                    storageUsage = state.storageUsage
-                                )
-                            }
-                        }
-                    }
-
-                    if (LauncherSection.ANALYTICS in state.visibleSections) {
-                        item(key = LauncherSection.ANALYTICS, span = { GridItemSpan(maxLineSpan) }) {
-                            Box(Modifier.animateItem()) {
-                                AnalyticsSection(state.filteredGames)
-                            }
-                        }
-                    }
-
-                    if (LauncherSection.FAVORITES in state.visibleSections && state.favoriteGames.isNotEmpty()) {
-                        item(key = LauncherSection.FAVORITES, span = { GridItemSpan(maxLineSpan) }) {
-                            Box(Modifier.animateItem()) {
-                                FavoritesSection(
-                                    games = state.favoriteGames,
-                                    onGameClick = { pkg ->
-                                        if (state.skipGameDetails) {
-                                            viewModel.onEvent(GamesLauncherUiEvent.LaunchGameRequested(pkg))
-                                        } else {
-                                            viewModel.onEvent(GamesLauncherUiEvent.GameClicked(pkg))
-                                            navigator.push(GameDetailScreen(pkg))
-                                        }
-                                    },
-                                    hapticFeedbackEnabled = state.hapticFeedback,
-                                    reduceAnimations = state.reduceAnimations
-                                )
-                            }
-                        }
-                    }
-
-                    if (LauncherSection.RECENT_ACTIVITY in state.visibleSections && state.recentGames.isNotEmpty()) {
-                        item(key = LauncherSection.RECENT_ACTIVITY, span = { GridItemSpan(maxLineSpan) }) {
-                            Box(Modifier.animateItem()) {
-                                RecentActivitySection(
-                                    games = state.recentGames,
-                                    onGameClick = { pkg ->
-                                        if (state.skipGameDetails) {
-                                            viewModel.onEvent(GamesLauncherUiEvent.LaunchGameRequested(pkg))
-                                        } else {
-                                            viewModel.onEvent(GamesLauncherUiEvent.GameClicked(pkg))
-                                            navigator.push(GameDetailScreen(pkg))
-                                        }
-                                    },
-                                    hapticFeedbackEnabled = state.hapticFeedback,
-                                    reduceAnimations = state.reduceAnimations
-                                )
-                            }
-                        }
-                    }
-
-                    if (state.filteredGames.isNotEmpty()) {
-                        item(key = "library_header", span = { GridItemSpan(maxLineSpan) }) {
-                            Box(Modifier.animateItem()) {
-                                LibraryHeader(
-                                    gameCount = state.filteredGames.size,
-                                    selectedSort = state.selectedSort,
-                                    onSortSelected = { sort ->
-                                        viewModel.onEvent(GamesLauncherUiEvent.SortSelected(sort))
-                                    },
-                                    onAddGamesClick = {
-                                        navigator.push(AppPickerScreen())
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    items(state.filteredGames, key = { it.packageName }) { game ->
-                        GameGridCard(
-                            game = game,
-                            onClick = {
-                                if (state.skipGameDetails) {
-                                    viewModel.onEvent(GamesLauncherUiEvent.LaunchGameRequested(game.packageName))
-                                } else {
-                                    viewModel.onEvent(GamesLauncherUiEvent.GameClicked(game.packageName))
-                                    navigator.push(GameDetailScreen(game.packageName))
-                                }
-                            },
-                            onEvent = { viewModel.onEvent(it) },
-                            modifier = Modifier.animateItem(
-                                fadeInSpec = if (state.reduceAnimations) snap() else tween(300),
-                                fadeOutSpec = if (state.reduceAnimations) snap() else tween(300),
-                                placementSpec = if (state.reduceAnimations) snap() else spring()
-                            ),
-                            hapticFeedbackEnabled = state.hapticFeedback,
-                            reduceAnimations = state.reduceAnimations
+                    if (state.showScrollbar) {
+                        ArcadeGridScrollbar(
+                            gridState = gridState,
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .fillMaxSize()
+                                .padding(end = 16.dp)
                         )
                     }
                 }
-
-                if (state.showScrollbar) {
-                    ArcadeGridScrollbar(
-                        gridState = gridState,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .fillMaxSize()
-                            .padding(end = 16.dp)
-                    )
-                }
             }
-
-            LaunchOverlay(
-                game = state.launchingGame,
-                isVisible = state.launchingGame != null,
-                reduceAnimations = state.reduceAnimations
-            )
         }
     }
 }
