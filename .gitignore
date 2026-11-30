@@ -13,3 +13,23 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# --- android-batch: standardized ignore rules ---
+.kotlin/
+.idea/
+app/release/
+**/release/
+*.apk
+*.aab
+*.dm
+**/mapping.txt
+.artifacts/
+.refact/
+*.artifact.md
+__pycache__/
+*.jks
+*.keystore
+keystore.properties
+secrets.*
+.env
+# --- end android-batch ---
